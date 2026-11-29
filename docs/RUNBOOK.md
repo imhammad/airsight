@@ -214,6 +214,10 @@ that slept through the night backs up soon after it wakes. Each dump is checked 
 `pg_restore --list` before it counts. The dumps go to `BACKUP_DIR` from `.env.prod`, a folder
 in iCloud Drive, so they leave the Mac. The newest 14 are kept.
 
+The same service backs up MLflow (the registered models and their runs) as
+`mlflow-<time>.tar.gz`, but only after something in it changed, which in practice means after a
+training run. The newest 5 are kept.
+
 **Check:** the service turns unhealthy when the newest backup is over 26 hours old.
 
 ~~~bash
@@ -234,6 +238,15 @@ prod exec backup dropdb airsight_restore_check
 
 It ends with `restore check passed`. Live may be a few rows ahead, because ingestion kept
 running after the dump.
+
+**Prove an MLflow backup works** (after every training run): unpack the newest one, check the
+database's integrity and that every registered model version has its files.
+
+~~~bash
+prod exec backup check-mlflow.sh
+~~~
+
+It lists each model version with its alias and ends with `mlflow backup check passed`.
 
 ## Restore the database
 
@@ -271,3 +284,21 @@ lost; the live ingestion job then fills in the recent hours it can still fetch.
 
 If the whole Docker volume was lost, `prod up -d --wait db` first creates a new, empty
 `airsight` database; then follow the same steps.
+
+## Restore MLflow
+
+When MLflow's volume is lost or broken, the API and the jobs can't load the champion models.
+This puts the newest MLflow backup back. The backup service streams the archive out, and a
+throwaway container unpacks it into the volume:
+
+~~~bash
+prod stop mlflow
+prod exec -T backup sh -c 'cat "$(find /backups -maxdepth 1 -name "mlflow-*.tar.gz" | sort | tail -n 1)"' | docker run --rm -i -v airsight-prod_mlflow-data:/mlflow alpine sh -c 'rm -rf /mlflow/mlflow.db /mlflow/artifacts && tar -xzf - -C /mlflow'
+prod up -d --wait
+prod restart api worker exporter
+prod up -d --wait api worker exporter
+curl -s https://airsight.tailbcc5c4.ts.net/v1/model; echo
+~~~
+
+`/v1/model` names the champion again. The restart makes the API, the jobs and the exporter load
+the models afresh instead of keeping a failed lookup.

@@ -9,6 +9,8 @@ Semantic Versioning (https://semver.org/).
 ### Added
 
 - Production alerts reach a phone through Telegram; until now they went to no receiver at all.
+- MLflow, with the registered models, is backed up to iCloud Drive after every change, with a
+  check that proves a backup is usable and a restore procedure in the runbook.
 
 ### Changed
 
@@ -21,6 +23,8 @@ Semantic Versioning (https://semver.org/).
 - Live ingestion and the forecast try again every 10 to 15 minutes after a network error,
   instead of waiting for the next run 3 hours later. One network drop on the Mac had left every
   reading more than 6 hours old.
+- A database backup that failed half way no longer counts as the newest backup. Until now a
+  failed `pg_dump` left an empty file that reset the daily timer and passed the health check.
 
 ## 0.8.0 - 2026-11-25
 

@@ -160,8 +160,8 @@ AirSight runs on a Mac and is served through Tailscale Funnel at no cost
 ([ADR 0014](docs/adr/0014-production-hosting.md)). Caddy is the only door in: it serves the web
 app and the API, and keeps the metrics and internal tools private. A release tag builds
 multi-arch images, and GitHub Actions deploys that exact commit over the tailnet, checks its
-health and rolls back by itself if it fails. The database is backed up daily to iCloud Drive,
-and a restore check proves the backups work. Setup and operations:
+health and rolls back by itself if it fails. The database is backed up daily, and the model
+registry after every change, to iCloud Drive, and restore checks prove both backups work. Setup and operations:
 [DEPLOYMENT.md](docs/DEPLOYMENT.md).
 
 </details>

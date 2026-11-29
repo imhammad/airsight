@@ -6,6 +6,21 @@ Format: symptom, cause, fix, lesson.
 
 ---
 
+### 2026-11-27: A failed database backup was saved as an empty backup
+
+- **Problem:** while adding MLflow backups, a test with no database reachable logged
+  `backup written: airsight-....dump (0)`: a zero-byte file, saved as the newest backup.
+- **Cause:** the loop calls `backup || log error ...`. Bash ignores `set -e` inside any command
+  on the left of `||`, including the functions it calls, so after `pg_dump` and
+  `pg_restore --list` failed the function carried on, copied the empty file and logged success.
+  The empty file reset the 24-hour timer and kept the service healthy, and after 14 such days
+  the pruning would have deleted every real backup.
+- **Fix:** every step in the backup functions ends in `|| return 1`, and a comment says why.
+  Tested both ways: with no database the run logs `backup failed` and writes nothing; with one
+  it writes a dump that restores.
+- **Lesson:** `set -e` is not error handling. Any function called from an `if`, `&&` or `||`
+  needs its own explicit checks, and a backup is only proven by testing the failure path too.
+
 ### 2026-11-27: Setting up the Telegram bot failed three times
 
 - **Problem:** the step that saves the bot token and chat id printed `KeyError: 'result'` twice,

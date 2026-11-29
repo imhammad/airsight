@@ -157,11 +157,14 @@ services:
       PGDATABASE: airsight
       PGPASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env.prod}
       BACKUP_KEEP: ${BACKUP_KEEP:-14}
+      BACKUP_KEEP_MLFLOW: ${BACKUP_KEEP_MLFLOW:-5}
       # The image's own PATH, plus the scripts, so "prod exec backup restore.sh" works
       PATH: /opt/backup:/usr/lib/postgresql/17/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
     volumes:
       - ./infra/backup:/opt/backup:ro
       - ${BACKUP_DIR:?set BACKUP_DIR in .env.prod}:/backups
+      # Read-only: the backup only copies MLflow, the restore in the runbook writes to it
+      - mlflow-data:/mlflow:ro
     depends_on:
       db:
         condition: service_healthy
