@@ -167,8 +167,8 @@ Afterwards, run only the database from the development stack (`docker compose up
 for tests. A full development stack would run the ingestion jobs a second time and spend the
 PurpleAir points twice.
 
-The backups cover the database only. The registered models live in MLflow's volume, which is
-copied in the second option but not backed up yet.
+The backups cover the database and MLflow's volume, where the registered models live
+([runbook: Backups](RUNBOOK.md#backups)).
 
 ### 8. SSH for deploys
 
