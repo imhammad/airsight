@@ -7,7 +7,7 @@
 #
 # It unpacks the archive into a temporary folder, runs SQLite's integrity check on the tracking
 # database, lists every registered model version, and checks that each one's model files are in
-# the archive. docs/RUNBOOK.md ("Restore MLflow") puts a backup back into the live volume.
+# the archive. Prompts have no files, so they are skipped. docs/RUNBOOK.md ("Restore MLflow") puts a backup back into the live volume.
 set -euo pipefail
 
 dir=/backups
@@ -33,9 +33,16 @@ print(f"integrity: {status}")
 aliases = {}
 for name, alias, version in db.execute("SELECT name, alias, version FROM registered_model_aliases"):
     aliases.setdefault((name, int(version)), []).append(alias)
+# Prompts (MLflow's own demo data, for example) are stored as registered models with no files
+prompts = {name for (name,) in db.execute(
+    "SELECT name FROM registered_model_tags WHERE key = 'mlflow.prompt.is_prompt' AND value = 'true'"
+)}
 versions = db.execute(
     "SELECT name, version, storage_location FROM model_versions ORDER BY name, version"
 ).fetchall()
+versions = [v for v in versions if v[0] not in prompts]
+if prompts:
+    print(f"skipped {len(prompts)} prompt{'s' * (len(prompts) != 1)}: prompts have no model files")
 missing = 0
 for name, version, location in versions:
     # The server stores model files under /mlflow/artifacts; mlflow-artifacts:/ URIs point there
