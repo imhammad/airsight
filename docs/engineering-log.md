@@ -6,6 +6,22 @@ Format: symptom, cause, fix, lesson.
 
 ---
 
+### 2026-11-29: The map was empty although new readings had arrived
+
+- **Problem:** at 13:45 MYT the live map said "No sensors are reporting right now", while
+  `ingestion_runs` showed live ingestion had succeeded at 13:08 and 13:17.
+- **Cause:** the three 3-hourly jobs ran on fixed slots, 15 minutes apart. Live ingestion hit
+  a network error at 11:29, and its retries only got through after the correction's slot had
+  passed, so the correction ran at 12:47 on the old readings. The map shows corrected values, so
+  it stayed empty until the next correction slot at 14:30. The retries added on 26 November made
+  this likelier: a late success is now normal, and fixed slots assumed live always finished on
+  time.
+- **Fix:** live ingestion starts the correction and the forecast itself when it succeeds, and
+  they no longer have slots of their own. A test covers the exact case: a run that succeeds on a
+  retry still starts both.
+- **Lesson:** when one job needs another's output, start it from that job's success, not from
+  a clock that assumes how long the first one takes.
+
 ### 2026-11-27: A failed database backup was saved as an empty backup
 
 - **Problem:** while adding MLflow backups, a test with no database reachable logged

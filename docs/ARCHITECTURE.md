@@ -69,14 +69,15 @@ to do when one fires is in the [runbook](RUNBOOK.md).
 
 ## The regular cycle
 
-Celery beat runs every job on a fixed UTC schedule (`worker/celery_app.py`). Every 3 hours three
-jobs run 15 minutes apart, each using what the one before it stored.
+Celery beat runs the jobs on a fixed UTC schedule (`worker/celery_app.py`). Every 3 hours, live
+ingestion runs, and each successful run starts the correction and then the forecast, so they
+always work from the readings it just stored.
 
 | Job | When (UTC) | What it does |
 |---|---|---|
 | `ingest_live` | every 3 hours at :15 | Fetches PurpleAir hourly averages, AirNow monitor readings and Open-Meteo weather since the newest stored hour |
-| `correct_readings` | every 3 hours at :30 | Recomputes the last 48 hours of corrections with the champion, then picks corrected or raw for each station ([ADR 0010](adr/0010-raw-fallback.md)) |
-| `issue_forecast` | every 3 hours at :45 | Forecasts the next 24 hours for every served sensor ([ADR 0012](adr/0012-forecast-design.md)) |
+| `correct_readings` | after each successful `ingest_live` | Recomputes the last 48 hours of corrections with the champion, then picks corrected or raw for each station ([ADR 0010](adr/0010-raw-fallback.md)) |
+| `issue_forecast` | after `correct_readings` | Forecasts the next 24 hours for every served sensor ([ADR 0012](adr/0012-forecast-design.md)) |
 | `check_quality` | daily at 01:45 | Excludes sensors with broken or disagreeing channels |
 | `check_drift` | daily at 02:15 | Compares the last 7 days of model inputs with the champion's training data |
 | `load_day_ahead_weather` | daily at 04:45 | Stores Open-Meteo's day-ahead weather forecasts, which the forecast model trains on |
@@ -92,10 +93,10 @@ sequenceDiagram
     W->>Src: PurpleAir, AirNow and Open-Meteo since the newest stored hour
     Src-->>W: hourly readings and weather
     W->>DB: upsert lowcost_readings, reference_readings and weather
-    Beat->>W: correct_readings (:30)
+    W->>W: correct_readings (started by ingest_live)
     W->>DB: upsert corrected_readings with model_version
     W->>DB: replace serving_sources (corrected or raw per station)
-    Beat->>W: issue_forecast (:45)
+    W->>W: issue_forecast (next in the queue)
     W->>Src: request the upcoming weather forecast
     W->>DB: upsert forecasts for the next 24 hours
     API->>DB: read the latest results with as_of

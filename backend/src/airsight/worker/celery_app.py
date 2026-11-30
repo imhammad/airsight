@@ -36,18 +36,7 @@ app.conf.update(
             "schedule": crontab(minute="15", hour="*/3"),
             # If the worker was down, drop the old run: the next one catches up anyway
             "options": {"expires": 2 * 60 * 60},
-        },
-        "correct-readings": {
-            "task": "airsight.correct_readings",
-            # 15 minutes after each live ingestion, which normally takes about a minute
-            "schedule": crontab(minute="30", hour="*/3"),
-            "options": {"expires": 2 * 60 * 60},
-        },
-        "issue-forecast": {
-            "task": "airsight.issue_forecast",
-            # 15 minutes after each correction run, so it forecasts from the hour just ingested
-            "schedule": crontab(minute="45", hour="*/3"),
-            "options": {"expires": 2 * 60 * 60},
+            # Each successful run starts the correction and the forecast (tasks.run_after_live)
         },
         "quality-check": {
             "task": "airsight.check_quality",

@@ -4,7 +4,6 @@ from typing import Any
 
 import pandas as pd
 import pytest
-from celery.schedules import crontab
 from sqlalchemy import Engine, select, text
 
 from airsight.core.tables import forecasts, sensor_health
@@ -15,7 +14,6 @@ from airsight.ingestion.purpleair import LowcostReading, Sensor
 from airsight.ml import forecast_batch
 from airsight.ml.forecast_batch import issue_forecast, latest_issue_time, mark_unseen_air
 from airsight.worker import tasks
-from airsight.worker.celery_app import app
 
 # A made-up monitor near Hollister, in a month no other test uses
 MONITOR = (36.8500, -121.4000)
@@ -189,9 +187,7 @@ def test_worker_job_uses_the_champion(
     }
 
 
-def test_forecasts_are_issued_after_each_correction_run() -> None:
-    entry = app.conf.beat_schedule["issue-forecast"]
-
-    assert entry["task"] == "airsight.issue_forecast"
-    assert entry["schedule"] == crontab(minute="45", hour="0,3,6,9,12,15,18,21")
+def test_the_task_name_matches_the_job_records() -> None:
+    # ingestion_runs, the exporter and the JobFailing alert know the job by this name; live
+    # ingestion starts it (tests/test_worker.py)
     assert tasks.issue_forecast.name == "airsight.issue_forecast"
