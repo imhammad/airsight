@@ -16,6 +16,15 @@ from airsight.worker import runs, tasks
 from airsight.worker.celery_app import app
 
 
+@pytest.fixture(autouse=True)
+def started(monkeypatch: pytest.MonkeyPatch) -> list[str]:
+    """The jobs live ingestion starts, recorded instead of sent to Redis."""
+    names: list[str] = []
+    monkeypatch.setattr(tasks.correct_readings, "delay", lambda: names.append("correct_readings"))
+    monkeypatch.setattr(tasks.issue_forecast, "delay", lambda: names.append("issue_forecast"))
+    return names
+
+
 def test_live_ingestion_is_scheduled_every_three_hours() -> None:
     entry = app.conf.beat_schedule["live-ingestion"]
 
@@ -35,7 +44,7 @@ def test_the_scheduled_task_is_registered() -> None:
     assert "airsight.ingest_live" in app.tasks
 
 
-def test_task_runs_live_ingestion(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_task_runs_live_ingestion(monkeypatch: pytest.MonkeyPatch, started: list[str]) -> None:
     report = LiveReport(reference_rows=60, lowcost_rows=40, weather_rows=72, points_spent=242)
     monkeypatch.setattr(live, "run_with_real_clients", lambda: report)
 
@@ -43,6 +52,26 @@ def test_task_runs_live_ingestion(monkeypatch: pytest.MonkeyPatch) -> None:
 
     assert result["lowcost_rows"] == 40
     assert result["points_spent"] == 242
+    # The correction and the forecast follow the readings just loaded, in that order
+    assert started == ["correct_readings", "issue_forecast"]
+
+
+def test_correction_and_forecast_have_no_slots_of_their_own() -> None:
+    scheduled = {entry["task"] for entry in app.conf.beat_schedule.values()}
+
+    assert "airsight.correct_readings" not in scheduled
+    assert "airsight.issue_forecast" not in scheduled
+
+
+def test_a_skipped_live_run_starts_nothing(
+    monkeypatch: pytest.MonkeyPatch, started: list[str]
+) -> None:
+    # Another run holds the lock, and it starts the correction and the forecast itself
+    monkeypatch.setattr(live, "run_with_real_clients", lambda: LiveReport(skipped=True))
+
+    tasks.ingest_live()
+
+    assert started == []
 
 
 def test_worker_logs_json_and_hides_request_urls() -> None:
@@ -135,7 +164,9 @@ class FlakyLive:
 
 
 @pytest.mark.usefixtures("no_run_records")
-def test_live_ingestion_tries_again_after_a_network_drop(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_live_ingestion_tries_again_after_a_network_drop(
+    monkeypatch: pytest.MonkeyPatch, started: list[str]
+) -> None:
     flaky = FlakyLive(
         AirNowUnavailableError("AirNow request failed: ConnectError"),
         httpx2.ConnectError("[Errno -2] Name or service not known"),
@@ -146,10 +177,14 @@ def test_live_ingestion_tries_again_after_a_network_drop(monkeypatch: pytest.Mon
 
     assert result.get()["lowcost_rows"] == 40
     assert flaky.calls == 3
+    # What went wrong on 29 November: the correction must follow the retry that succeeded
+    assert started == ["correct_readings", "issue_forecast"]
 
 
 @pytest.mark.usefixtures("no_run_records")
-def test_live_ingestion_gives_up_after_50_minutes(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_live_ingestion_gives_up_after_50_minutes(
+    monkeypatch: pytest.MonkeyPatch, started: list[str]
+) -> None:
     flaky = FlakyLive(*[AirNowUnavailableError("down")] * 10)
     monkeypatch.setattr(live, "run_with_real_clients", flaky)
 
@@ -157,6 +192,7 @@ def test_live_ingestion_gives_up_after_50_minutes(monkeypatch: pytest.MonkeyPatc
 
     assert result.failed()
     assert flaky.calls == 1 + tasks.LIVE_RETRIES
+    assert started == []  # nothing new to correct or forecast from
     assert tasks.LIVE_RETRIES * tasks.LIVE_RETRY_SECONDS == 50 * 60
 
 

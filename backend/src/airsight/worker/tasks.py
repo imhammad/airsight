@@ -29,7 +29,23 @@ LIVE_RETRY_SECONDS = 10 * 60
 )
 def ingest_live() -> dict[str, int | bool]:
     """Fetch what's new from AirNow, PurpleAir and Open-Meteo (every 3 hours, ADR 0006)."""
-    return asdict(live.run_with_real_clients())
+    report = live.run_with_real_clients()
+    if not report.skipped:
+        run_after_live()
+    return asdict(report)
+
+
+def run_after_live() -> None:
+    """Correct and forecast from the readings just loaded.
+
+    They used to have their own slots, 15 and 30 minutes after live ingestion. When a network
+    error made live ingestion succeed only on a retry, the correction had already run on old
+    readings and the map showed nothing for 3 hours. Started from here, they always follow the
+    newest readings. The worker takes one task at a time, in order, so the forecast runs after the
+    correction, and a failed correction doesn't stop the forecast.
+    """
+    correct_readings.delay()
+    issue_forecast.delay()
 
 
 @app.task(name="airsight.check_quality")
@@ -50,10 +66,10 @@ def load_day_ahead_weather() -> int:
     return day_ahead.load_with_real_client()
 
 
-# When the laptop wakes, beat starts every overdue job at once, and the forecast can run before
-# live ingestion has loaded its issue hour. It waits for the readings instead of reporting an
-# empty success: 4 more tries, 15 minutes apart, then the run fails and the dashboard shows it.
-# A network error while it fetches the weather forecast is retried the same way.
+# If the issue hour has no readings yet (a sensor outage, or a run started by hand), the forecast
+# waits for them instead of reporting an empty success: 4 more tries, 15 minutes apart, then the
+# run fails and the dashboard shows it. A network error while it fetches the weather forecast is
+# retried the same way.
 FORECAST_RETRIES = 4
 FORECAST_RETRY_SECONDS = 15 * 60
 

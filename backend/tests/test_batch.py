@@ -4,7 +4,6 @@ import lightgbm as lgb
 import numpy as np
 import pandas as pd
 import pytest
-from celery.schedules import crontab
 from sqlalchemy import Engine, select
 
 from airsight.core.tables import corrected_readings, sensor_health
@@ -17,7 +16,6 @@ from airsight.ml import batch
 from airsight.ml.features import FEATURE_COLUMNS, INPUT_COLUMNS
 from airsight.ml.predict import correct
 from airsight.worker import tasks
-from airsight.worker.celery_app import app
 
 # A made-up monitor near Pinnacles, in a month no other test uses
 MONITOR = (36.5000, -121.2000)
@@ -182,9 +180,7 @@ def test_worker_job_uses_the_champion(
     }
 
 
-def test_corrections_run_after_each_live_ingestion() -> None:
-    entry = app.conf.beat_schedule["correct-readings"]
-
-    assert entry["task"] == "airsight.correct_readings"
-    assert entry["schedule"] == crontab(minute="30", hour="0,3,6,9,12,15,18,21")
+def test_the_task_name_matches_the_job_records() -> None:
+    # ingestion_runs, the exporter and the JobFailing alert know the job by this name; live
+    # ingestion starts it (tests/test_worker.py)
     assert tasks.correct_readings.name == "airsight.correct_readings"
