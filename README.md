@@ -200,6 +200,6 @@ The figures in this README are drawn by `scripts/readme/figures.py` from the pro
 | [v0.6.0](https://github.com/imhammad/airsight/releases/tag/v0.6.0) | 24-hour forecast with a likely range |
 | [v0.7.0](https://github.com/imhammad/airsight/releases/tag/v0.7.0) | Observability and live model monitoring |
 | [v0.8.0](https://github.com/imhammad/airsight/releases/tag/v0.8.0) | Production, automatic deploys and backups |
-| v1.0.0 | Public launch, in progress |
+| [v1.0.0](https://github.com/imhammad/airsight/releases/tag/v1.0.0) | Launch: a month of live results, alerts on a phone, every gap from running it closed |
 
 MIT licensed. Built by [@imhammad](https://github.com/imhammad).

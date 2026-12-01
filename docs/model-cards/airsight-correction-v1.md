@@ -107,6 +107,37 @@ at 9 of 10 stations, and +3.5 at San Rafael. The likely cause is that November a
 than the August to October training data. This is the drift the monitoring and retraining in
 Phase 8 are for.
 
+### 30 days live (to 2026-11-27, at v1.0.0)
+
+2026-10-28 to 2026-11-27, 15,369 scored hours at 10 stations, all after the training data ends:
+
+| | Headline MAE |
+|---|---|
+| Raw PurpleAir | 6.03 |
+| EPA correction | 4.60 |
+| **airsight-correction v1** | **2.77** |
+
+| Station | Hours | Raw | EPA | v1 | v1 bias |
+|---|---|---|---|---|---|
+| Berkeley Aquatic Park | 395 | 3.23 | 6.54 | **2.44** | −0.18 |
+| Concord | 568 | 6.29 | 2.93 | **2.76** | +1.56 |
+| Laney College | 591 | 4.72 | 5.66 | **2.42** | −0.01 |
+| Oakland | 526 | 3.69 | 2.46 | **2.39** | +0.75 |
+| Oakland West | 4,231 | 4.91 | 3.59 | **2.81** | −0.44 |
+| Redwood City | 501 | 2.87 | 4.95 | **2.28** | +1.08 |
+| San Francisco | 3,674 | 3.75 | 2.65 | **2.57** | +0.85 |
+| San Pablo - Rumrill | 468 | 17.90 | 10.13 | **3.31** | −0.38 |
+| San Rafael | 1,736 | 3.99 | **2.46** | 2.93 | +1.40 |
+| Vallejo | 2,679 | 8.95 | 4.62 | **3.83** | +0.24 |
+
+Better than raw at all 10 stations and than the EPA correction at 9; San Rafael, where the EPA
+correction does best, is still the exception. The headline error is the same as in the first
+week (2.77), while raw readings got much worse (3.11 to 6.03): November brought wetter air,
+which inflates PurpleAir's readings, and the model's humidity input absorbs most of it. The
+week-one high bias has shrunk to between −0.44 and +1.56 µg/m³. Every station still shows
+corrected values, none has fallen back to raw. San Pablo's raw error of 17.9 comes from its
+sensors, which read far too high; the correction brings it to 3.31.
+
 ## Retrain history
 
 ### 2026-11-21: retrained, v1 kept (#108)
