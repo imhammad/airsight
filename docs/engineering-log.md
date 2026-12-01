@@ -6,6 +6,21 @@ Format: symptom, cause, fix, lesson.
 
 ---
 
+### 2026-11-30: A deploy hung for 20 minutes on an image pull
+
+- **Problem:** deploying `main` ran for 20 minutes and GitHub cancelled it. The deploy log on the
+  Mac ended right after `airsight-web ... Pulled`; the backend image never finished.
+- **Cause:** the pull retry from 26 November only acts when `docker compose pull` fails. This time
+  GHCR stopped answering without an error, so the pull waited until GitHub's 20-minute job limit
+  cut the SSH session. Production was untouched, because nothing had been restarted yet, but the
+  rollback never ran either: a cut-off deploy can't clean up after itself.
+- **Fix:** each pull try gets 3 minutes (a `within` helper in `deploy.sh`, since macOS has no
+  `timeout`), then counts as failed and is retried. The job limit is now 30 minutes, enough for
+  three pulls, the health wait and a rollback. Tested under bash 3.2: a hung command stops on
+  time, a quick one is untouched, a failing one keeps its exit status.
+- **Lesson:** a retry only covers failures that end. Anything that waits on the network needs a
+  time limit too, and the outer limit must leave room for the inner ones.
+
 ### 2026-11-29: The map was empty although new readings had arrived
 
 - **Problem:** at 13:45 MYT the live map said "No sensors are reporting right now", while
