@@ -6,30 +6,45 @@ Semantic Versioning (https://semver.org/).
 
 ## Unreleased
 
+## 1.0.0 - 2026-12-01
+
+Launch. Over its first 30 days live, on hours it never trained on, the correction's error
+against official monitors is 2.77 µg/m³, against 6.03 for raw PurpleAir readings and 4.60 for the
+EPA's correction: better than raw at all 10 stations and than the EPA's at 9. The forecast's is
+3.24 against 3.86 for persistence, better at all 10. This release closes the gaps that a week of
+running production exposed: alerts now reach a phone, the model registry is backed up, and
+network drops, late runs and hung deploys no longer leave the map empty or a deploy stuck.
+
 ### Added
 
-- Production alerts reach a phone through Telegram; until now they went to no receiver at all.
+- Production alerts reach a phone through Telegram; until now they went to no receiver at all
+  (#180).
 - MLflow, with the registered models, is backed up to iCloud Drive after every change, with a
-  check that proves a backup is usable and a restore procedure in the runbook.
+  check that proves a backup is usable and a restore procedure in the runbook (#184, #186).
+- Both model cards report their first 30 days of live results.
 
 ### Changed
 
 - The README is redesigned: figures drawn from the project's own data in the web app's palette
   and fonts, in light and dark, a live error badge, a where-to-start guide, four problems worth
   reading about and a decisions table (#176).
+- Every document is checked against what runs in production: the architecture's job chain,
+  schema and failure modes, production commands in the runbook, the production API address, and
+  a Releasing section in CONTRIBUTING (#182).
 
 ### Fixed
 
 - Live ingestion and the forecast try again every 10 to 15 minutes after a network error,
   instead of waiting for the next run 3 hours later. One network drop on the Mac had left every
-  reading more than 6 hours old.
+  reading more than 6 hours old (#180).
 - The correction and the forecast now start right after each successful live ingestion instead
   of at fixed times. When live ingestion succeeded only on a retry, the correction had already
-  run on old readings, and the map said no sensors were reporting for up to 3 hours.
+  run on old readings, and the map said no sensors were reporting for up to 3 hours (#188).
 - A deploy whose image pull hangs now tries again after 3 minutes, instead of waiting until
-  GitHub cancels the job at 20 minutes.
+  GitHub cancels the job at 20 minutes (#190).
 - A database backup that failed half way no longer counts as the newest backup. Until now a
-  failed `pg_dump` left an empty file that reset the daily timer and passed the health check.
+  failed `pg_dump` left an empty file that reset the daily timer and passed the health check
+  (#184).
 
 ## 0.8.0 - 2026-11-25
 

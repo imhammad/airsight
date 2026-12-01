@@ -109,8 +109,42 @@ That is about 7% less accurate, still ahead of both baselines (which need the mo
 the range stays honest. Only 1.1% of training rows lacked the reading. Such forecasts are now
 stored with `monitor_offline`, and the sensor page says so.
 
+## Live performance
+
+Every issued forecast is kept and scored against what the monitor then read
+(`GET /v1/accuracy/forecast`). Forecasts issued live from 2026-11-13 to 2026-11-27, scored at
+v1.0.0 (23,634 hours):
+
+| | Headline MAE |
+|---|---|
+| Persistence | 3.86 |
+| Same hour yesterday | 4.12 |
+| **airsight-forecast v1** | **3.24** |
+
+| Station | Hours | Persistence | Same hour yesterday | v1 | p10 to p90 holds |
+|---|---|---|---|---|---|
+| Berkeley Aquatic Park | 314 | 3.71 | 3.88 | **3.30** | 72% |
+| Concord | 695 | 3.93 | 3.92 | **3.45** | 69% |
+| Laney College | 889 | 3.59 | 4.22 | **2.81** | 74% |
+| Oakland | 706 | 3.06 | 3.36 | **2.45** | 79% |
+| Oakland West | 7,068 | 4.97 | 4.86 | **3.49** | 69% |
+| Redwood City | 885 | 3.16 | 3.21 | **2.77** | 74% |
+| San Francisco | 6,052 | 3.04 | 3.40 | **2.63** | 80% |
+| San Pablo - Rumrill | 759 | 4.13 | 5.49 | **3.92** | 62% |
+| San Rafael | 3,416 | 4.39 | 3.69 | **3.39** | 64% |
+| Vallejo | 2,850 | 4.61 | 5.18 | **4.22** | 54% |
+
+16% better than persistence, the same margin as on the final test, and best at all 10 stations,
+San Rafael included this time. The errors are higher than on the final test (3.24 against
+2.69) for the baselines too, so the live weeks were harder to forecast, not the model worse.
+**The range is too narrow live:** it holds 70% of hours on average against the 75% to 85% the
+ship rule asks for, and only 54% at Vallejo. The next forecast model should widen it, or
+recalibrate it on live errors.
+
 ## Limitations
 
+- **The range is too narrow live** (70% of hours inside p10 to p90, see
+  [Live performance](#live-performance)). Read it as a likely range, not an 80% one.
 - **No smoke data.** Three months of summer and autumn air, mostly clean. Under ADR 0012, serving
   (#112) marks any forecast above 35.4 µg/m³ and widens its range, because the model has not
   been tested there.
