@@ -85,21 +85,42 @@ main() {
   fail "$version is not healthy and there is no earlier deploy to go back to"
 }
 
+# One image pull normally takes under a minute; one that hasn't finished in 3 has hung
+PULL_SECONDS=180
+
+# Run a command, and stop it if it is still running after $1 seconds. macOS has no `timeout`.
+# Stopping the docker CLI cancels its request, so the daemon abandons the pull too.
+within() {
+  local seconds="$1" pid watchdog status
+  shift
+  "$@" &
+  pid=$!
+  # Its output goes nowhere, so a sleep it leaves behind never holds the SSH session open
+  (sleep "$seconds" && kill "$pid") </dev/null >/dev/null 2>&1 &
+  watchdog=$!
+  status=0
+  wait "$pid" || status=$?
+  kill "$watchdog" 2>/dev/null || true
+  wait "$watchdog" 2>/dev/null || true
+  return "$status"
+}
+
 # Check out one commit, pull its images, migrate, restart and check the front door
 release() {
   local version="$1" sha="$2"
-  git checkout --quiet --detach "$sha"
+  git checkout --quiet --detach "$sha" || return 1
   # Images are tagged with the full commit sha, so a rollback gets exactly the old images
   export AIRSIGHT_IMAGE_TAG="sha-$sha"
 
   local compose=(docker compose -f docker-compose.yml -f docker-compose.prod.yml --env-file .env.prod)
   # Only our own images; the database and tool images stay on what is already there.
-  # A slow answer from GHCR fails the pull, so try three times before giving up.
+  # A slow answer from GHCR fails the pull, or hangs it, so each try gets 3 minutes and there
+  # are three tries before giving up.
   local try
   for try in 1 2 3; do
-    "${compose[@]}" pull --quiet api worker beat exporter web && break
+    within "$PULL_SECONDS" "${compose[@]}" pull --quiet api worker beat exporter web && break
     [[ "$try" -lt 3 ]] || return 1
-    echo "image pull failed (try $try of 3); trying again in 20 seconds"
+    echo "image pull failed or took over ${PULL_SECONDS}s (try $try of 3); trying again in 20 seconds"
     sleep 20
   done
   # Migrations only add, so the version still running keeps working while they apply

@@ -81,7 +81,9 @@ jobs:
     concurrency:
       group: production
       cancel-in-progress: false
-    timeout-minutes: 20
+    # Room for three 3-minute pulls, the 5-minute health wait and a rollback, so deploy.sh
+    # always finishes, or rolls back, before GitHub would cut it off
+    timeout-minutes: 30
     env:
       DEPLOY_HOST: airsight.tailbcc5c4.ts.net
     steps:

@@ -26,6 +26,8 @@ Semantic Versioning (https://semver.org/).
 - The correction and the forecast now start right after each successful live ingestion instead
   of at fixed times. When live ingestion succeeded only on a retry, the correction had already
   run on old readings, and the map said no sensors were reporting for up to 3 hours.
+- A deploy whose image pull hangs now tries again after 3 minutes, instead of waiting until
+  GitHub cancels the job at 20 minutes.
 - A database backup that failed half way no longer counts as the newest backup. Until now a
   failed `pg_dump` left an empty file that reset the daily timer and passed the health check.
 
