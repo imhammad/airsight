@@ -6,6 +6,10 @@ Semantic Versioning (https://semver.org/).
 
 ## Unreleased
 
+### Added
+
+- A short captioned demo video at the top of the README.
+
 ## 1.0.0 - 2026-12-01
 
 Launch. Over its first 30 days live, on hours it never trained on, the correction's error

@@ -19,6 +19,12 @@ smoke. AirSight learns from the 39 places where a cheap sensor sits within a kil
 official monitor, corrects every sensor, forecasts the next 24 hours, and publishes how accurate
 it has been against official readings it never trained on.
 
+## See it running
+
+A short tour of the live site and what keeps it running, with captions and no sound.
+
+https://github.com/user-attachments/assets/a3ca98e8-17ca-41bf-bc26-c24b9ce9e43d
+
 ## The result
 
 <picture>
@@ -38,7 +44,7 @@ model cards say what else the models get wrong:
 
 | 30 seconds | 5 minutes | 30 minutes |
 |---|---|---|
-| Open the [live site](https://airsight.tailbcc5c4.ts.net) and its [accuracy page](https://airsight.tailbcc5c4.ts.net/accuracy). The error badge above is read from it. | Read the four problems below, then the [correction model card](docs/model-cards/airsight-correction-v1.md). | The [architecture](docs/ARCHITECTURE.md), the 14 [decision records](docs/adr/), and the [engineering log](docs/engineering-log.md) of every problem hit. |
+| Watch the [demo](#see-it-running), or open the [live site](https://airsight.tailbcc5c4.ts.net) and its [accuracy page](https://airsight.tailbcc5c4.ts.net/accuracy). The error badge above is read from it. | Read the four problems below, then the [correction model card](docs/model-cards/airsight-correction-v1.md). | The [architecture](docs/ARCHITECTURE.md), the 14 [decision records](docs/adr/), and the [engineering log](docs/engineering-log.md) of every problem hit. |
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/screens-dark.jpg">
