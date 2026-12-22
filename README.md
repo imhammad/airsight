@@ -207,5 +207,6 @@ The figures in this README are drawn by `scripts/readme/figures.py` from the pro
 | [v0.7.0](https://github.com/imhammad/airsight/releases/tag/v0.7.0) | Observability and live model monitoring |
 | [v0.8.0](https://github.com/imhammad/airsight/releases/tag/v0.8.0) | Production, automatic deploys and backups |
 | [v1.0.0](https://github.com/imhammad/airsight/releases/tag/v1.0.0) | Launch: a month of live results, alerts on a phone, every gap from running it closed |
+| [v1.0.1](https://github.com/imhammad/airsight/releases/tag/v1.0.1) | The daily weather load survives network drops; demo video; dependency updates |
 
 MIT licensed. Built by [@imhammad](https://github.com/imhammad).
