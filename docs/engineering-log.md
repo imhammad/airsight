@@ -6,6 +6,32 @@ Format: symptom, cause, fix, lesson.
 
 ---
 
+### 2026-12-22: The daily weather load failed on 9 days out of 31
+
+- **Problem:** Telegram reported `DataStale` for `day_ahead_weather`, the weather forecasts the
+  air quality forecast uses. `ingestion_runs` showed 9 of the last 31 daily loads had failed
+  with `ConnectError`, some days in a row (2 to 4 December).
+- **Cause:** the load runs once a day and had no retries. Many runs started hours after their
+  04:45 UTC slot, because the laptop had been asleep or off and Celery beat starts missed jobs as
+  soon as it wakes, often before Wi-Fi is back. One network error then lost the whole day. The
+  26 November retries covered live ingestion and the forecast, but not this job.
+- **Fix:** the load retries network errors every 10 minutes for 50 minutes, like live
+  ingestion. A test covers a load that succeeds on its third try.
+- **Lesson:** a job that runs once a day needs retries more than one that runs every 3 hours,
+  not less: there is no next run soon to cover for it. When adding a fix like a retry, check
+  every job with the same weakness.
+
+### 2026-12-02: The v1.0.0 deploy failed after the Mac restarted
+
+- **Problem:** the deploy job failed at its first step: GitHub's runner joined the tailnet, but
+  pinging the Mac got no reply. The public site was down too.
+- **Cause:** the Mac had been restarted an hour earlier, and neither Docker Desktop nor
+  Tailscale started again. The containers restart by themselves, but only once Docker runs.
+- **Fix:** started both, turned on start-at-login for each, and re-ran only the failed job
+  (`gh run rerun --failed`). The runbook now has an "After the Mac restarts" checklist.
+- **Lesson:** a laptop as a server is only as reliable as what starts at login. Check what comes
+  back after a reboot before you need it.
+
 ### 2026-11-30: A deploy hung for 20 minutes on an image pull
 
 - **Problem:** deploying `main` ran for 20 minutes and GitHub cancelled it. The deploy log on the

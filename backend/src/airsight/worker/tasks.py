@@ -60,7 +60,14 @@ def correct_readings() -> int:
     return batch.correct_recent(get_engine())
 
 
-@app.task(name="airsight.load_day_ahead_weather")
+# The daily weather load retries the same way. It runs once a day, often right after the laptop
+# wakes and before its network is back, so without retries one ConnectError lost the whole day.
+@app.task(
+    name="airsight.load_day_ahead_weather",
+    autoretry_for=NETWORK_ERRORS,
+    max_retries=LIVE_RETRIES,
+    default_retry_delay=LIVE_RETRY_SECONDS,
+)
 def load_day_ahead_weather() -> int:
     """Reload the last 3 days of day-ahead weather forecasts (daily, ADR 0012)."""
     return day_ahead.load_with_real_client()

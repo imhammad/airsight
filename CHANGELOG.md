@@ -9,6 +9,12 @@ Semantic Versioning (https://semver.org/).
 ### Added
 
 - A short captioned demo video at the top of the README.
+- A runbook checklist for bringing production back after the Mac restarts.
+
+### Fixed
+
+- The daily day-ahead weather load tries again every 10 minutes for 50 minutes after a network
+  error. Without retries, 9 of 31 daily loads had failed, and forecasts used older weather.
 
 ## 1.0.0 - 2026-12-01
 

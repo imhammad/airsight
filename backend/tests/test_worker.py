@@ -8,7 +8,7 @@ from celery.schedules import crontab
 from celery.signals import setup_logging, task_postrun, task_prerun
 
 from airsight.core.logging import HANDLER_NAME, JsonFormatter, current_task
-from airsight.ingestion import live
+from airsight.ingestion import day_ahead, live
 from airsight.ingestion.airnow import AirNowError, AirNowUnavailableError
 from airsight.ingestion.live import LiveReport
 from airsight.ml import forecast_batch
@@ -179,6 +179,28 @@ def test_live_ingestion_tries_again_after_a_network_drop(
     assert flaky.calls == 3
     # What went wrong on 29 November: the correction must follow the retry that succeeded
     assert started == ["correct_readings", "issue_forecast"]
+
+
+@pytest.mark.usefixtures("no_run_records")
+def test_day_ahead_weather_tries_again_after_a_network_drop(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    # 9 of 31 daily loads failed this way between 22 November and 22 December
+    errors = [httpx2.ConnectError("[Errno 8] nodename nor servname provided")] * 2
+    calls: list[int] = []
+
+    def flaky(days: int | None = day_ahead.RECENT_DAYS) -> int:
+        calls.append(1)
+        if errors:
+            raise errors.pop()
+        return 936
+
+    monkeypatch.setattr(day_ahead, "load_with_real_client", flaky)
+
+    result = tasks.load_day_ahead_weather.apply()
+
+    assert result.get() == 936
+    assert len(calls) == 3
 
 
 @pytest.mark.usefixtures("no_run_records")
