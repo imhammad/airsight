@@ -6,15 +6,23 @@ Semantic Versioning (https://semver.org/).
 
 ## Unreleased
 
+## 1.0.1 - 2026-12-22
+
 ### Added
 
-- A short captioned demo video at the top of the README.
-- A runbook checklist for bringing production back after the Mac restarts.
+- A short captioned demo video at the top of the README (#197).
+- A runbook checklist for bringing production back after the Mac restarts (#204).
+
+### Changed
+
+- Dependencies updated in one go: FastAPI, SQLAlchemy, GeoAlchemy2, pandas and ruff in the
+  backend; Vite, Vitest, jsdom 31, MapLibre GL, ESLint and their tooling in the web app (#199).
 
 ### Fixed
 
 - The daily day-ahead weather load tries again every 10 minutes for 50 minutes after a network
-  error. Without retries, 9 of 31 daily loads had failed, and forecasts used older weather.
+  error. Without retries, 9 of 31 daily loads had failed, and forecasts used older weather
+  (#204).
 
 ## 1.0.0 - 2026-12-01
 
