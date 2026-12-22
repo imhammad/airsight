@@ -68,9 +68,10 @@ receiver, so nobody heard it; that is why production now sends alerts to Telegra
   hour (at most 3 days back), so it catches up by itself once the provider is back. Forecasts
   issued meanwhile are flagged `monitor_offline`.
 - If the laptop was asleep, the next run catches up. The alert clears within an hour of it.
-- If the server's network dropped, live ingestion retries every 10 minutes for 50 minutes. If the
-  drop lasted longer, run live ingestion by hand (above) once the network is back, instead of
-  waiting for the next 3-hour slot.
+- If the server's network dropped, live ingestion and the day-ahead weather load retry every 10
+  minutes for 50 minutes. If the drop lasted longer, run them by hand once the network is back,
+  instead of waiting for the next slot. Live ingestion is above; the weather load is
+  `docker compose exec worker celery -A airsight.worker.celery_app call airsight.load_day_ahead_weather`.
 
 ## JobFailing
 
@@ -302,3 +303,28 @@ curl -s https://airsight.tailbcc5c4.ts.net/v1/model; echo
 
 `/v1/model` names the champion again. The restart makes the API, the jobs and the exporter load
 the models afresh instead of keeping a failed lookup.
+
+## After the Mac restarts
+
+Production runs only while Docker Desktop and Tailscale are running, and Docker Desktop only runs
+inside a signed-in session. Both are set to start at login (Docker Desktop: Settings, General,
+"Start Docker Desktop when you sign in"; Tailscale: Settings, "Launch at login"), so after a
+restart, sign in and check that everything came back:
+
+~~~bash
+tailscale status | head -3
+tailscale funnel status
+prod ps --format '{{.Service}} {{.Status}}'
+curl -s -o /dev/null -w '%{http_code}\n' https://airsight.tailbcc5c4.ts.net/
+~~~
+
+The Mac should be online, Funnel should send `https://airsight.tailbcc5c4.ts.net` to
+`http://127.0.0.1:8080`, every service should be healthy, and the site should answer `200`.
+
+- **Funnel says `No serve config`:** `tailscale funnel --bg 8080`.
+- **Docker isn't running:** `open -a Docker`, wait for it, then `prod up -d --wait`.
+- **A deploy failed while the Mac was down:** re-run only the failed job,
+  `gh run rerun <run id> --failed`. The deploy can't reach the Mac until Tailscale is up.
+
+Celery beat starts the jobs it missed as soon as the worker is back, so the data catches up by
+itself within an hour or so.
