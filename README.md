@@ -221,5 +221,6 @@ The figures in this README are drawn by `scripts/readme/figures.py` from the pro
 | [v0.8.0](https://github.com/imhammad/airsight/releases/tag/v0.8.0) | Production, automatic deploys and backups |
 | [v1.0.0](https://github.com/imhammad/airsight/releases/tag/v1.0.0) | Launch: a month of live results, alerts on a phone, every gap from running it closed |
 | [v1.0.1](https://github.com/imhammad/airsight/releases/tag/v1.0.1) | The daily weather load survives network drops; demo video; dependency updates |
+| [v1.1.0](https://github.com/imhammad/airsight/releases/tag/v1.1.0) | Correction model v2 after December's drift; the README leads with it |
 
 MIT licensed. Built by [@imhammad](https://github.com/imhammad).

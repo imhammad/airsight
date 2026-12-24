@@ -6,6 +6,12 @@ Semantic Versioning (https://semver.org/).
 
 ## Unreleased
 
+## 1.1.0 - 2026-12-24
+
+A new correction model. In December the first one fell behind the EPA's correction as the
+sensors' error grew far beyond anything it was trained on; v2, trained on data through
+9 December, beat it at every station on the 14 days after.
+
 ### Changed
 
 - A new correction model, airsight-correction v2, trained on data through December. On 14
