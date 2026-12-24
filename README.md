@@ -3,14 +3,13 @@
   <img alt="AirSight: a raw low-cost sensor, the official monitor next to it, and AirSight's correction over 48 hours" src="docs/assets/readme/hero-light.svg" width="100%">
 </picture>
 
-<sub>The 48 hours of the last two weeks where the correction helped most, picked by scripts/readme/hero.sql. The error badge below is the live average across all stations.</sub>
+<sub>The 48 hours of the last two weeks where the correction helped most, skipping hours above 100 µg/m³, picked by scripts/readme/hero.sql. The chart names the model version that corrected them. The error badge below is the live average across all stations.</sub>
 
 [Live site](https://airsight.tailbcc5c4.ts.net) &nbsp;·&nbsp; [Accuracy, measured live](https://airsight.tailbcc5c4.ts.net/accuracy) &nbsp;·&nbsp; [Uptime](https://stats.uptimerobot.com/mJiJYV9Elv) &nbsp;·&nbsp; [API](docs/API.md) &nbsp;·&nbsp; [How it was built](docs/ARCHITECTURE.md)
 
 [![CI](https://github.com/imhammad/airsight/actions/workflows/ci.yml/badge.svg)](https://github.com/imhammad/airsight/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/imhammad/airsight?label=release&color=555)](https://github.com/imhammad/airsight/releases/latest)
 [![Live error over the last 7 days](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fairsight.tailbcc5c4.ts.net%2Fv1%2Faccuracy%3Fdays%3D7&query=%24.headline_mae.corrected&label=live%20error%2C%207%20days&suffix=%20%C2%B5g%2Fm%C2%B3&color=1e5a85&cacheSeconds=3600)](https://airsight.tailbcc5c4.ts.net/accuracy)
-[![Site status](https://img.shields.io/website?url=https%3A%2F%2Fairsight.tailbcc5c4.ts.net%2Fv1%2Fhealth&label=site&up_message=up&down_message=down&cacheSeconds=600)](https://stats.uptimerobot.com/mJiJYV9Elv)
 [![License: MIT](https://img.shields.io/badge/license-MIT-555)](LICENSE)
 
 Official air quality monitors are accurate but rare: the San Francisco Bay Area has 12. Low-cost
@@ -32,19 +31,22 @@ https://github.com/user-attachments/assets/a3ca98e8-17ca-41bf-bc26-c24b9ce9e43d
   <img alt="Mean error of AirSight, the raw sensor and the EPA correction, and of the forecast against two baselines" src="docs/assets/readme/results-light.svg" width="100%">
 </picture>
 
-Mean absolute error in µg/m³ on 14 days no model saw, with each monitor scored by a model trained
-without it, averaged per station ([ADR 0007](docs/adr/0007-model-evaluation.md)). The correction
-beats the EPA's US-wide correction at 7 of 10 monitors, and the forecast's 80% range held the real
-value 79% of the time. There is no claim above 35.4 µg/m³ yet: the data had no smoke days. The
-model cards say what else the models get wrong:
-[correction](docs/model-cards/airsight-correction-v1.md),
+Mean absolute error in µg/m³, with each monitor scored by a model trained without it, averaged
+per station ([ADR 0007](docs/adr/0007-model-evaluation.md)). The correction was tested on 10 to
+23 December, the month the first model went stale ([problem 1](#1-the-month-the-model-went-stale)):
+raw sensors read 11 µg/m³ high, and the current model, v2, beats the EPA's US-wide correction at
+all 9 monitors with test hours. The forecast was tested on 14 days in November. Its 80% range
+held the real value 79% of the time there, but only 62% live in December, so the ranges are
+too narrow and need recalibrating. There are too few smoke hours above 35.4 µg/m³ to claim
+anything there. The model cards say what else the models get wrong:
+[correction](docs/model-cards/airsight-correction-v2.md),
 [forecast](docs/model-cards/airsight-forecast-v1.md).
 
 ## Where to start
 
 | 30 seconds | 5 minutes | 30 minutes |
 |---|---|---|
-| Watch the [demo](#see-it-running), or open the [live site](https://airsight.tailbcc5c4.ts.net) and its [accuracy page](https://airsight.tailbcc5c4.ts.net/accuracy). The error badge above is read from it. | Read the four problems below, then the [correction model card](docs/model-cards/airsight-correction-v1.md). | The [architecture](docs/ARCHITECTURE.md), the 14 [decision records](docs/adr/), and the [engineering log](docs/engineering-log.md) of every problem hit. |
+| Watch the [demo](#see-it-running), or open the [live site](https://airsight.tailbcc5c4.ts.net) and its [accuracy page](https://airsight.tailbcc5c4.ts.net/accuracy). The error badge above is read from it. | Read the five problems below, then the [correction model card](docs/model-cards/airsight-correction-v2.md). | The [architecture](docs/ARCHITECTURE.md), the 14 [decision records](docs/adr/), and the [engineering log](docs/engineering-log.md) of every problem hit. |
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/screens-dark.jpg">
@@ -66,16 +68,26 @@ one package, so a feature can't mean one thing in training and another in produc
 ([ADR 0002](docs/adr/0002-single-backend-package.md)). Prometheus, Alertmanager and Grafana watch
 the jobs, the API and both models' live accuracy. Details: [ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
-## Four problems worth reading about
+## Five problems worth reading about
 
-### 1. The metric that changed the winner
+### 1. The month the model went stale
+
+In December the raw sensors started reading 11 µg/m³ high, more than anything in the training
+months, and the live accuracy page showed the correction falling behind the EPA's: 4.83 against
+4.63 µg/m³. The retrain alerts stayed quiet, because they only compare against raw readings.
+A retrain on data through 9 December produced v2, and the registry let it replace v1 only after
+it won on the next 14 days, which neither model had seen: 3.18 against 4.82, at every station.
+[v2 model card](docs/model-cards/airsight-correction-v2.md) and the
+[log entry](docs/engineering-log.md).
+
+### 2. The metric that changed the winner
 
 Averaged over every hour, the EPA's correction beat the raw sensor. Averaged per station, the way
 a person living near one monitor experiences it, it lost: 3.95 against 3.84 µg/m³. The busiest
 stations had been hiding the rest. AirSight reports the per-station average and always splits it
 by pollution level. [ADR 0007](docs/adr/0007-model-evaluation.md)
 
-### 2. Months of data on a free budget
+### 3. Months of data on a free budget
 
 PurpleAir's free tier is about a million points, and polling every sensor in the region would cost
 2.6 million a day. Collecting only the sensors within 1 km of a monitor, and only the fields the
@@ -83,14 +95,14 @@ model needs, brought it to 4 points per sensor-hour: three months of history and
 data. A guard in the client refuses any request that would overspend.
 [ADR 0006](docs/adr/0006-purpleair-points-budget.md)
 
-### 3. Knowing when not to correct
+### 4. Knowing when not to correct
 
 Near some monitors, the correction is less accurate than the sensor itself. The system checks
 every day, and where the correction has lost over at least 200 scored hours, the map shows the
 raw reading and says so. It switches back on its own when the correction wins again.
 [ADR 0010](docs/adr/0010-raw-fallback.md)
 
-### 4. Production for $0, with a rollback that has already been used
+### 5. Production for $0, with a rollback that has already been used
 
 A release tag builds multi-arch images, joins a private network and deploys that exact commit to
 a Mac behind Tailscale Funnel. During the v0.8.0 release, the image registry timed out halfway
@@ -112,7 +124,7 @@ through. The deploy script rolled back to the previous version by itself, and th
 | [0008](docs/adr/0008-public-api-design.md) | REST with JSON, versioned in the URL | GraphQL, or versions in a header |
 | [0009](docs/adr/0009-web-app-design.md) | A small, calm design system of our own | A dense dark dashboard, or a component library's default look |
 | [0010](docs/adr/0010-raw-fallback.md) | Raw readings, per monitor, where the correction loses | Always showing the correction |
-| [0011](docs/adr/0011-retraining-policy.md) | All data, recent hours weighted more; a new model must win on the same final test | Only the last 60 days |
+| [0011](docs/adr/0011-retraining-policy.md) | Three training sets tried at every retrain; a new model must beat the champion on 14 days neither saw | Picking one training set by argument |
 | [0012](docs/adr/0012-forecast-design.md) | Training on the weather forecast that was available at the time | The weather that actually happened, which flatters the backtest |
 | [0013](docs/adr/0013-observability.md) | One exporter that reads job results from the database | A Pushgateway |
 | [0014](docs/adr/0014-production-hosting.md) | A Mac behind Tailscale Funnel, at no cost | A paid VM, Oracle's free tier, or free plans that sleep |
@@ -156,7 +168,8 @@ traffic and latency, and the live accuracy of both models. Seven alert rules are
 CI, and each has a section in the [runbook](docs/RUNBOOK.md). Once a day the model's recent inputs
 are compared with its training data. The first check found all six had drifted, as November is
 colder, wetter and cleaner than the training months, yet the model still tied one retrained on
-newer data. Drift is a reason to look, not by itself a reason to retrain.
+newer data. Drift is a reason to look, not by itself a reason to retrain. In December it was:
+the sensors moved further than the model could follow, and a retrain fixed it.
 
 </details>
 
@@ -185,7 +198,7 @@ docs/        Architecture, decision records, guides and the engineering log
 
 - [Architecture](docs/ARCHITECTURE.md) and [decision records](docs/adr/)
 - [Data exploration](docs/data-exploration.md): what the data looks like and what is wrong with it
-- Model cards: [correction](docs/model-cards/airsight-correction-v1.md), [forecast](docs/model-cards/airsight-forecast-v1.md)
+- Model cards: [correction v2](docs/model-cards/airsight-correction-v2.md) (and the retired [v1](docs/model-cards/airsight-correction-v1.md)), [forecast](docs/model-cards/airsight-forecast-v1.md)
 - [API guide](docs/API.md), [runbook](docs/RUNBOOK.md), [deployment guide](docs/DEPLOYMENT.md)
 - [Engineering log](docs/engineering-log.md): every problem hit and how it was solved
 - [Contributing](CONTRIBUTING.md), [security policy](SECURITY.md), [changelog](CHANGELOG.md)
