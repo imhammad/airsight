@@ -6,6 +6,14 @@ Semantic Versioning (https://semver.org/).
 
 ## Unreleased
 
+### Changed
+
+- A new correction model, airsight-correction v2, trained on data through December. On 14
+  December days neither model had seen, its error is 3.18 µg/m³ against 4.82 for v1 and 4.79
+  for the EPA correction. v1 had fallen behind the EPA correction in December, when raw
+  sensors started reading far higher than in the autumn.
+- The runbook's retrain steps run in production's worker container.
+
 ## 1.0.1 - 2026-12-22
 
 ### Added

@@ -6,6 +6,22 @@ Format: symptom, cause, fix, lesson.
 
 ---
 
+### 2026-12-24: The correction model fell behind the EPA correction in December
+
+- **Problem:** the live accuracy page showed the correction at 4.83 µg/m³ over 14 days,
+  against 4.63 for the EPA correction. A month earlier it had been 2.77 against 4.60.
+- **Cause:** seasonal drift. December raw readings ran 11 µg/m³ high, far more than anything
+  in the August to November training data, and v1 read moderate hours 7 µg/m³ low. Neither
+  retrain trigger fired, because both compare against raw readings, and v1 still beat raw at
+  every station.
+- **Fix:** retrained on data through 9 December and promoted v2, which scored 3.18 against
+  v1's 4.82 on the 14 days after. The runbook's retrain steps also pointed at the dev
+  database, which stopped getting new data when production moved to its own stack; they now
+  run in production's worker.
+- **Lesson:** an alert that compares a model only with the raw sensors misses it falling
+  behind the other correction people could use. Check the accuracy page against both
+  baselines, not only the alerts.
+
 ### 2026-12-22: The daily weather load failed on 9 days out of 31
 
 - **Problem:** Telegram reported `DataStale` for `day_ahead_weather`, the weather forecasts the

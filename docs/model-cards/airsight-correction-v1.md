@@ -2,8 +2,8 @@
 
 | | |
 |---|---|
-| **Status** | Champion since 2026-11-06 (AirSight v0.3.0), served by the API since v0.4.0; kept after the 2026-11-21 retrain ([Retrain history](#retrain-history)) |
-| **Registry** | MLflow model `airsight-correction`, version 1, alias `@champion` |
+| **Status** | Retired 2026-12-24, replaced by [v2](airsight-correction-v2.md). Champion from 2026-11-06 (AirSight v0.3.0); kept after the 2026-11-21 retrain ([Retrain history](#retrain-history)) |
+| **Registry** | MLflow model `airsight-correction`, version 1 |
 | **Training run** | `034df2accb7b4f51a02b01c8d3be47ef` (experiment `correction`) |
 | **Dataset** | `pairs-f5a557c189d5`: 54,869 sensor-hours, 31 sensors, 10 official monitors, 2026-08-07 to 2026-11-05 |
 | **Final test period** | 2026-10-23 to 2026-11-05 (14 days, scored once) |
@@ -190,6 +190,13 @@ at the other 6, and v1 is clearly better on moderate hours.
 **Next retrain** needs a dataset ending 2026-12-05 or later, so its final test is 14 days
 neither model has seen, and, as ADR 0011 says, one of its triggers. The alerts from #141 watch
 both.
+
+### 2026-12-24: replaced by v2
+
+In December v1 fell behind the EPA correction live: 4.83 µg/m³ against 4.63 over the 14 days
+to 2026-12-24, while still far better than raw readings (11.57). On the final test of the
+retrain (2026-12-10 to 2026-12-23) v1 scored 4.82 and the new model 3.18, better at every
+station. v1 read moderate hours 7.09 µg/m³ low. See the [v2 model card](airsight-correction-v2.md).
 
 ## Limitations
 

@@ -182,14 +182,19 @@ correction loses there (ADR 0010). This alert says it happened across the whole 
 **Check:** the Model dashboard shows when the lines crossed. The public accuracy page
 (`/v1/accuracy`) gives the per-station numbers.
 
-**Fix:** retrain as ADR 0011 describes, then promote only if the new model passes the final test:
+**Fix:** retrain as ADR 0011 describes, then promote only if the new model passes the final test.
+Run it in production's worker, so it uses production's data and MLflow (the dev stack has an
+older copy of the data). `train` prints the run id that `promote` needs:
 
 ~~~bash
-cd backend
-uv run python -m airsight.ml.dataset
-uv run python -m airsight.ml.train
-uv run python -m airsight.ml.registry promote <run_id>
+DS=/Users/Professional_Projects/AirSight_Project/airsight-prod/data/datasets
+mkdir -p "${DS}"
+prod run --rm -v "${DS}:/data/datasets" worker python -m airsight.ml.dataset
+prod run --rm -v "${DS}:/data/datasets" worker python -m airsight.ml.train
+prod run --rm -v "${DS}:/data/datasets" worker python -m airsight.ml.registry promote <run_id>
 ~~~
+
+Promotion takes effect at the next hourly correction run; no deploy is needed.
 
 Write a new model card for the new version.
 
