@@ -13,6 +13,9 @@ Semantic Versioning (https://semver.org/).
   for the EPA correction. v1 had fallen behind the EPA correction in December, when raw
   sensors started reading far higher than in the autumn.
 - The runbook's retrain steps run in production's worker container.
+- The README leads with the December results and the story of the model going stale; the
+  hero chart skips glitch spikes and names the model version; the site badge, which showed
+  "down" while the site was up, is gone (the uptime link stays).
 
 ## 1.0.1 - 2026-12-22
 

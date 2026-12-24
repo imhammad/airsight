@@ -51,18 +51,18 @@ THEMES = {
     },
 }
 
-# Final-test results, from docs/model-cards/airsight-correction-v1.md and
-# docs/model-cards/airsight-forecast-v1.md (14 unseen days, mean of per-station errors)
+# Final-test results, from docs/model-cards/airsight-correction-v2.md and
+# docs/model-cards/airsight-forecast-v1.md (14 unseen days each, station held out)
 RESULTS = [
     (
         "Correction, all hours",
-        [("Raw sensor", 2.87, "raw"), ("EPA correction", 3.42, "epa")],
-        2.50,
+        [("Raw sensor", 11.79, "raw"), ("EPA correction", 4.79, "epa")],
+        3.40,
     ),
     (
         "Correction, moderate air",
-        [("Raw sensor", 4.48, "raw"), ("EPA correction", 6.18, "epa")],
-        3.89,
+        [("Raw sensor", 20.05, "raw"), ("EPA correction", 6.36, "epa")],
+        4.52,
     ),
     (
         "Forecast, next 24 hours",
@@ -184,7 +184,9 @@ def font_face(family: str, path: Path, texts: set[str]) -> str:
     )
 
 
-def read_hero() -> tuple[str, list[datetime], list[float], list[float], list[float]]:
+def read_hero() -> tuple[
+    str, str, list[datetime], list[float], list[float], list[float]
+]:
     with (OUT / "hero.csv").open(newline="") as f:
         rows = list(csv.DictReader(f))
     if len(rows) < 24:
@@ -192,8 +194,11 @@ def read_hero() -> tuple[str, list[datetime], list[float], list[float], list[flo
             f"hero.csv has {len(rows)} hours; export it again with scripts/readme/hero.sql"
         )
     times = [datetime.fromisoformat(r["time"]) for r in rows]
+    # "airsight-correction/2" is drawn as "v2"
+    version = "v" + rows[0]["model_version"].rsplit("/", 1)[1]
     return (
         rows[0]["station"],
+        version,
         times,
         [float(r["official"]) for r in rows],
         [float(r["raw"]) for r in rows],
@@ -213,7 +218,7 @@ def nice_max(value: float) -> int:
 
 
 def hero(theme: dict[str, str]) -> str:
-    station, times, official, raw, corrected = read_hero()
+    station, version, times, official, raw, corrected = read_hero()
     f = Figure(900, 300, theme)
     f.text(40, 92, "AirSight", size=54, serif=True, weight=600)
     f.text(40, 140, "Cheap air sensors, corrected", size=24, serif=True)
@@ -291,7 +296,7 @@ def hero(theme: dict[str, str]) -> str:
     legend = [
         ("Raw sensor", "raw", None, 0),
         ("Official monitor", "ink", "4 3", 112),
-        ("AirSight", "accent", None, 254),
+        (f"AirSight {version}", "accent", None, 254),
     ]
     for name, color, dash, offset in legend:
         lx = x0 + offset
@@ -311,7 +316,7 @@ def hero(theme: dict[str, str]) -> str:
         x0,
         284,
         f"Mean error over these hours: raw {mae(raw, official):.1f}, "
-        f"AirSight {mae(corrected, official):.1f} µg/m³",
+        f"AirSight {version} {mae(corrected, official):.1f} µg/m³",
         size=12,
         color="secondary",
     )
@@ -322,13 +327,14 @@ def hero(theme: dict[str, str]) -> str:
 
 def results(theme: dict[str, str]) -> str:
     f = Figure(900, 330, theme)
-    left, right, top = 260.0, 860.0, 7
+    # Values past the axis (the raw sensor in December) sit at its end, labelled with their value
+    left, right, top = 260.0, 860.0, 12
     rows_y = (92, 172, 252)
 
     def X(v: float) -> float:
-        return left + v / top * (right - left)
+        return left + min(v, top) / top * (right - left)
 
-    for v in range(top + 1):
+    for v in range(0, top + 1, 2):
         f.add(
             E(
                 "line",
@@ -346,7 +352,7 @@ def results(theme: dict[str, str]) -> str:
     f.text(
         left,
         36,
-        "Mean error in µg/m³ on 14 days no model saw, lower is better",
+        "Mean error in µg/m³ on 14 days the model never saw, lower is better",
         size=12,
         color="secondary",
     )
@@ -380,10 +386,12 @@ def results(theme: dict[str, str]) -> str:
             close = len(ordered) == 2 and abs(ordered[1][1] - ordered[0][1]) < 0.8
             anchor = ("end" if i == 0 else "start") if close else "middle"
             dx = (-4 if i == 0 else 4) if close else 0
+            if value > top:
+                anchor, dx = "end", 6
             f.text(
                 X(value) + dx,
                 y - 14,
-                f"{name} {value:.2f}",
+                f"{name} {value:.2f}" + (", off the scale" if value > top else ""),
                 size=11,
                 color="secondary",
                 anchor=anchor,
